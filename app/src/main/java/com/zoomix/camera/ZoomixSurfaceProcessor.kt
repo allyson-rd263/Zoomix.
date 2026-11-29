@@ -68,6 +68,7 @@ class ZoomixSurfaceProcessor(
     private var analysisFramebuffer = 0
     private val analysisPbos = IntArray(2)
     private var analysisPendingIndex = -1
+    private var analysisFence = 0L
     private var analysisWriteIndex = 0
 
     private val motionEstimator = ZoomixMotionEstimator(
@@ -832,6 +833,12 @@ class ZoomixSurfaceProcessor(
 
         try {
             if (analysisPendingIndex >= 0) {
+                check(analysisFence != 0L) { "Fence ausente para leitura PBO pendente" }
+                val waitResult = GLES30.glClientWaitSync(analysisFence, 0, 0L)
+                if (waitResult == GLES30.GL_TIMEOUT_EXPIRED) return
+                check(waitResult == GLES30.GL_ALREADY_SIGNALED || waitResult == GLES30.GL_CONDITION_SATISFIED) { "Falha ao consultar fence do PBO: $waitResult" }
+                GLES30.glDeleteSync(analysisFence)
+                analysisFence = 0L
                 GLES30.glBindBuffer(
                     GLES30.GL_PIXEL_PACK_BUFFER,
                     analysisPbos[analysisPendingIndex]
@@ -900,6 +907,16 @@ class ZoomixSurfaceProcessor(
                 GLES20.GL_UNSIGNED_BYTE,
                 0
             )
+
+            analysisFence = GLES30.glFenceSync(
+                GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE,
+                0
+            )
+            check(analysisFence != 0L) {
+                "Falha ao criar fence do PBO"
+            }
+            GLES30.glFlush()
+
             GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
 
@@ -946,6 +963,10 @@ class ZoomixSurfaceProcessor(
     }
 
     private fun deleteAnalysisResources() {
+        if (analysisFence != 0L) {
+            GLES30.glDeleteSync(analysisFence)
+            analysisFence = 0L
+        }
         if (analysisPbos.any { it != 0 }) {
             GLES30.glDeleteBuffers(2, analysisPbos, 0)
             analysisPbos.fill(0)
