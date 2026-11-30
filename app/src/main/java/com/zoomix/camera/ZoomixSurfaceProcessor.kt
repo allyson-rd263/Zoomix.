@@ -78,7 +78,8 @@ class ZoomixSurfaceProcessor(
     private val eisController = ZoomixEisController(
         width = ANALYSIS_WIDTH,
         height = ANALYSIS_HEIGHT,
-        maxShift = 2f
+        maxShift = 6f,
+        smoothing = 0.28f
     )
     private var eisCorrection = eisController.reset()
 
@@ -834,7 +835,11 @@ class ZoomixSurfaceProcessor(
         try {
             if (analysisPendingIndex >= 0) {
                 check(analysisFence != 0L) { "Fence ausente para leitura PBO pendente" }
-                val waitResult = GLES30.glClientWaitSync(analysisFence, 0, 0L)
+                val waitResult = GLES30.glClientWaitSync(
+                    analysisFence,
+                    GLES30.GL_SYNC_FLUSH_COMMANDS_BIT,
+                    2_000_000L
+                )
                 if (waitResult == GLES30.GL_TIMEOUT_EXPIRED) return
                 check(waitResult == GLES30.GL_ALREADY_SIGNALED || waitResult == GLES30.GL_CONDITION_SATISFIED) { "Falha ao consultar fence do PBO: $waitResult" }
                 GLES30.glDeleteSync(analysisFence)
