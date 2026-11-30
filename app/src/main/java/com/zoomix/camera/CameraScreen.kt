@@ -541,6 +541,73 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
         camera?.cameraControl?.setZoomRatio(hwZoom)
     }
 
+    // Reforço leve de exposição em baixa luz para Vídeo e Live sem alterar qualidade do Recorder.
+    LaunchedEffect(camera, cam, facingFront) {
+        val c = camera ?: return@LaunchedEffect
+        val exp = c.cameraInfo.exposureState
+        val step = exp.exposureCompensationStep.toFloat()
+        val range = exp.exposureCompensationRange
+
+        if (!exp.isExposureCompensationSupported || step <= 0f || facingFront || cam == Cam.FOTO) {
+            try {
+                if (exp.isExposureCompensationSupported && exp.exposureCompensationIndex != 0) {
+                    c.cameraControl.setExposureCompensationIndex(0)
+                }
+            } catch (_: Exception) {
+            }
+            return@LaunchedEffect
+        }
+
+        val lowLightStep = (1f / step).roundToInt().coerceIn(range.lower, range.upper)
+        if (lowLightStep <= 0) return@LaunchedEffect
+
+        var currentBoost = 0
+        try {
+            while (true) {
+                delay(700)
+                if (recording != null || liveBusy) continue
+
+                val bmp = previewView.bitmap
+                var small: Bitmap? = null
+                var avgLuma = 0.5f
+                try {
+                    if (bmp != null && bmp.width > 0 && bmp.height > 0) {
+                        val w = 32
+                        val h = max(1, (32f * bmp.height / bmp.width).roundToInt())
+                        small = Bitmap.createScaledBitmap(bmp, w, h, true)
+                        val px = IntArray(w * h)
+                        small.getPixels(px, 0, w, 0, 0, w, h)
+                        var sum = 0f
+                        for (p in px) {
+                            sum += (
+                                0.299f * ((p shr 16) and 0xFF) +
+                                0.587f * ((p shr 8) and 0xFF) +
+                                0.114f * (p and 0xFF)
+                            ) / 255f
+                        }
+                        avgLuma = sum / px.size.toFloat()
+                    }
+                } finally {
+                    if (small !== bmp) small?.recycle()
+                    bmp?.recycle()
+                }
+
+                val desiredBoost = if (avgLuma < 0.22f) lowLightStep else 0
+                if (desiredBoost != currentBoost) {
+                    c.cameraControl.setExposureCompensationIndex(desiredBoost)
+                    currentBoost = desiredBoost
+                }
+            }
+        } finally {
+            if (currentBoost != 0) {
+                try {
+                    c.cameraControl.setExposureCompensationIndex(0)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     // Mini-tela do zoom digital: captura temporária e libera os bitmaps Android.
     val showMap = zoomMapOn && cam == Cam.FOTO && !facingFront && digital > 1.01f
 
