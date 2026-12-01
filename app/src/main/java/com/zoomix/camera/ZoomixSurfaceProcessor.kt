@@ -1047,8 +1047,10 @@ class ZoomixSurfaceProcessor(
                     // Boost conservador de baixa luz: preserva realces e eleva tons médios/escuros
                     vec3 rgb = color.rgb;
                     if (uLowLightBoost > 0.0) {
-                        rgb = pow(rgb, vec3(0.82)); // Curva gama para clarear sombras
-                        rgb = clamp(rgb * 1.30, 0.0, 1.0); // Ganho de luminância
+                        rgb = pow(max(rgb, vec3(0.0)), vec3(0.62));
+                        rgb = rgb * 1.55;
+                        rgb = rgb / (1.0 + 0.25 * max(rgb - vec3(0.75), vec3(0.0)));
+                        rgb = clamp(rgb, 0.0, 1.0);
                     }
                     gl_FragColor = vec4(rgb, color.a);
                 }
