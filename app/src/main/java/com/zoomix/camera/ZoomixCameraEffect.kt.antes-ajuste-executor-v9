@@ -1,0 +1,21 @@
+package com.zoomix.camera
+
+import androidx.camera.core.CameraEffect
+import androidx.camera.core.SurfaceProcessor
+import java.util.concurrent.Executor
+import androidx.core.util.Consumer
+
+/**
+ * Conecta o processador gráfico próprio ao pipeline CameraX.
+ */
+class ZoomixCameraEffect(
+    targets: Int,
+    executor: Executor,
+    processor: SurfaceProcessor,
+    onError: (Throwable) -> Unit
+) : CameraEffect(
+    targets,
+    executor,
+    processor,
+    Consumer { error -> onError(error) }
+)

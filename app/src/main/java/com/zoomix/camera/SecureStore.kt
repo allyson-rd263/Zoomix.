@@ -84,6 +84,20 @@ object SecureStore {
         prefs(ctx).edit().putBoolean("horizon", v).apply()
     }
 
+    /** Estabilização eletrônica visual durante a gravação de vídeo. */
+    fun videoEis(ctx: Context): Boolean = prefs(ctx).getBoolean("video_eis", false)
+
+    fun setVideoEis(ctx: Context, v: Boolean) {
+        prefs(ctx).edit().putBoolean("video_eis", v).apply()
+    }
+
+    /** Bloqueio de horizonte em vídeo, independente da EIS e do nível de fotos. */
+    fun videoHorizonLock(ctx: Context): Boolean = prefs(ctx).getBoolean("video_horizon_lock", false)
+
+    fun setVideoHorizonLock(ctx: Context, v: Boolean) {
+        prefs(ctx).edit().putBoolean("video_horizon_lock", v).apply()
+    }
+
     /** Resultado da última tentativa de melhorar uma foto (para diagnóstico). */
     fun lastAi(ctx: Context): String = prefs(ctx).getString("last_ai", "") ?: ""
 

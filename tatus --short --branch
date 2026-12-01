@@ -1,0 +1,53 @@
+[1mdiff --git a/app/src/main/java/com/zoomix/camera/ZoomixSurfaceProcessor.kt b/app/src/main/java/com/zoomix/camera/ZoomixSurfaceProcessor.kt[m
+[1mindex 961799f..d450499 100644[m
+[1m--- a/app/src/main/java/com/zoomix/camera/ZoomixSurfaceProcessor.kt[m
+[1m+++ b/app/src/main/java/com/zoomix/camera/ZoomixSurfaceProcessor.kt[m
+[36m@@ -68,6 +68,7 @@[m [mclass ZoomixSurfaceProcessor([m
+     private var analysisFramebuffer = 0[m
+     private val analysisPbos = IntArray(2)[m
+     private var analysisPendingIndex = -1[m
+[32m+[m[32m    private var analysisFence = 0L[m
+     private var analysisWriteIndex = 0[m
+ [m
+     private val motionEstimator = ZoomixMotionEstimator([m
+[36m@@ -832,6 +833,12 @@[m [mclass ZoomixSurfaceProcessor([m
+ [m
+         try {[m
+             if (analysisPendingIndex >= 0) {[m
+[32m+[m[32m                check(analysisFence != 0L) { "Fence ausente para leitura PBO pendente" }[m
+[32m+[m[32m                val waitResult = GLES30.glClientWaitSync(analysisFence, 0, 0L)[m
+[32m+[m[32m                if (waitResult == GLES30.GL_TIMEOUT_EXPIRED) return[m
+[32m+[m[32m                check(waitResult == GLES30.GL_ALREADY_SIGNALED || waitResult == GLES30.GL_CONDITION_SATISFIED) { "Falha ao consultar fence do PBO: $waitResult" }[m
+[32m+[m[32m                GLES30.glDeleteSync(analysisFence)[m
+[32m+[m[32m                analysisFence = 0L[m
+                 GLES30.glBindBuffer([m
+                     GLES30.GL_PIXEL_PACK_BUFFER,[m
+                     analysisPbos[analysisPendingIndex][m
+[36m@@ -900,6 +907,16 @@[m [mclass ZoomixSurfaceProcessor([m
+                 GLES20.GL_UNSIGNED_BYTE,[m
+                 0[m
+             )[m
+[32m+[m
+[32m+[m[32m            analysisFence = GLES30.glFenceSync([m
+[32m+[m[32m                GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE,[m
+[32m+[m[32m                0[m
+[32m+[m[32m            )[m
+[32m+[m[32m            check(analysisFence != 0L) {[m
+[32m+[m[32m                "Falha ao criar fence do PBO"[m
+[32m+[m[32m            }[m
+[32m+[m[32m            GLES30.glFlush()[m
+[32m+[m
+             GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)[m
+             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)[m
+ [m
+[36m@@ -946,6 +963,10 @@[m [mclass ZoomixSurfaceProcessor([m
+     }[m
+ [m
+     private fun deleteAnalysisResources() {[m
+[32m+[m[32m        if (analysisFence != 0L) {[m
+[32m+[m[32m            GLES30.glDeleteSync(analysisFence)[m
+[32m+[m[32m            analysisFence = 0L[m
+[32m+[m[32m        }[m
+         if (analysisPbos.any { it != 0 }) {[m
+             GLES30.glDeleteBuffers(2, analysisPbos, 0)[m
+             analysisPbos.fill(0)[m

@@ -1,0 +1,16 @@
+# Patch de diagnóstico EGL ES 3.0 + PBO para Zoomix
+
+Conteúdo:
+- `app/src/main/java/com/zoomix/camera/EglPboDiagnosticActivity.kt`
+- `app/src/main/AndroidManifest.xml` (adiciona Activity de diagnóstico)
+
+A Activity é isolada: não inicia CameraX e não altera `ZoomixSurfaceProcessor`.
+Depois de instalar o APK, execute:
+`adb -s 127.0.0.1:5555 shell am start -n com.zoomix.camera/.EglPboDiagnosticActivity`
+
+Para consultar o log:
+`adb -s 127.0.0.1:5555 logcat -d -s ZoomixEglDiag:I`
+
+O teste cria contexto EGL ES 3.0, textura RGBA8, framebuffer, PBO, executa
+glReadPixels para o PBO, mapeia e valida os pixels lidos. Não é teste de
+desempenho em fluxo contínuo e não comprova ainda que PBO reduz latência.
