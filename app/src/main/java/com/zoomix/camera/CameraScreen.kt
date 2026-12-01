@@ -228,15 +228,17 @@ private fun Bubble(
     onClick: (() -> Unit)? = null
 ) {
     val shape = RoundedCornerShape(50)
-    val fill = when {
-        selected -> Color(0x40FFFFFF)
-        tier == GlassTier.COMPLETO -> Color(0x1AFFFFFF)
-        else -> Color.Transparent
-    }
-    val borderColor = if (selected) YELLOW else Color(0xB3FFFFFF)
-    var m = modifier.clip(shape).background(fill).border(1.dp, borderColor, shape)
-    if (onClick != null) m = m.clickable { onClick() }
-    Box(m.padding(horizontal = 14.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+    val clickMod = if (onClick != null) Modifier.clickable { onClick() } else Modifier
+    LiquidGlassCapsule(
+        tier = tier,
+        selected = selected,
+        shape = shape,
+        modifier = modifier
+    ) {
+        Box(
+            clickMod.padding(horizontal = 14.dp, vertical = 7.dp),
+            contentAlignment = Alignment.Center
+        ) {
         Text(
             text,
             color = if (selected) YELLOW else Color.White,

@@ -42,14 +42,84 @@ fun GlassPanel(
     content: @Composable BoxScope.() -> Unit
 ) {
     val fill = if (tier == GlassTier.LEVE) {
-        Brush.verticalGradient(listOf(Color(0xCC111827), Color(0xCC111827)))
+        Brush.verticalGradient(listOf(Color(0xD9101622), Color(0xD90B0F17)))
     } else {
-        Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x14FFFFFF)))
+        Brush.verticalGradient(
+            listOf(
+                Color(0x47FFFFFF),
+                Color(0x1C242C3D),
+                Color(0x330B0F17)
+            )
+        )
     }
     val border = if (tier == GlassTier.LEVE) {
-        Brush.linearGradient(listOf(Color(0x33FFFFFF), Color(0x33FFFFFF)))
+        Brush.linearGradient(listOf(Color(0x3DFFFFFF), Color(0x26FFFFFF)))
     } else {
-        Brush.linearGradient(listOf(Color(0x99FFFFFF), Color(0x11FFFFFF), Color(0x55FFFFFF)))
+        Brush.linearGradient(
+            listOf(
+                Color(0xB8FFFFFF),
+                Color(0x29FFFFFF),
+                Color(0x66FFFFFF)
+            )
+        )
+    }
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, border, shape),
+        content = content
+    )
+}
+
+@Composable
+fun LiquidGlassCapsule(
+    tier: GlassTier,
+    selected: Boolean = false,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(50),
+    content: @Composable BoxScope.() -> Unit
+) {
+    val fill = when {
+        selected -> Brush.verticalGradient(
+            listOf(
+                Color(0x66FFFFFF),
+                Color(0x33FFFFFF)
+            )
+        )
+        tier == GlassTier.LEVE -> Brush.verticalGradient(
+            listOf(
+                Color(0xCC111827),
+                Color(0xB30B0F17)
+            )
+        )
+        else -> Brush.verticalGradient(
+            listOf(
+                Color(0x36FFFFFF),
+                Color(0x1418202C)
+            )
+        )
+    }
+    val border = when {
+        selected -> Brush.linearGradient(
+            listOf(
+                Color(0xFFFACC15),
+                Color(0x80FACC15)
+            )
+        )
+        tier == GlassTier.LEVE -> Brush.linearGradient(
+            listOf(
+                Color(0x4DFFFFFF),
+                Color(0x24FFFFFF)
+            )
+        )
+        else -> Brush.linearGradient(
+            listOf(
+                Color(0xA6FFFFFF),
+                Color(0x22FFFFFF),
+                Color(0x59FFFFFF)
+            )
+        )
     }
     Box(
         modifier = modifier
