@@ -1574,3 +1574,4 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
         }
     }
 }
+}
