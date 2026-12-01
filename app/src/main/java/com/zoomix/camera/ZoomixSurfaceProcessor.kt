@@ -60,6 +60,7 @@ class ZoomixSurfaceProcessor(
     private var texCoordLocation = -1
     private var transformLocation = -1
     private var samplerLocation = -1
+    private var lowLightBoostLocation = -1
     private var eisOffsetLocation = -1
     private var eisScaleLocation = -1
 
@@ -615,6 +616,7 @@ class ZoomixSurfaceProcessor(
             transformLocation = -1
 
             samplerLocation = -1
+            lowLightBoostLocation = -1
             if (contextCurrent) {
                 EGL14.eglMakeCurrent(
                     display,
@@ -645,6 +647,7 @@ class ZoomixSurfaceProcessor(
         texCoordLocation = -1
         transformLocation = -1
         samplerLocation = -1
+        lowLightBoostLocation = -1
     }
 
     private fun createExternalTexture(): Int {
@@ -734,6 +737,9 @@ class ZoomixSurfaceProcessor(
             textureId
         )
         GLES20.glUniform1i(sampler, 0)
+        if (lowLightBoostLocation >= 0) {
+            GLES20.glUniform1f(lowLightBoostLocation, 1.0f)
+        }
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
         GLES20.glDisableVertexAttribArray(position)
@@ -1078,6 +1084,7 @@ class ZoomixSurfaceProcessor(
             texCoordLocation = GLES20.glGetAttribLocation(id, "aTexCoord")
             transformLocation = GLES20.glGetUniformLocation(id, "uTexMatrix")
             samplerLocation = GLES20.glGetUniformLocation(id, "uTexture")
+            lowLightBoostLocation = GLES20.glGetUniformLocation(id, "uLowLightBoost")
             eisOffsetLocation = GLES20.glGetUniformLocation(id, "uEisOffset")
             eisScaleLocation = GLES20.glGetUniformLocation(id, "uEisScale")
 
@@ -1199,6 +1206,7 @@ class ZoomixSurfaceProcessor(
             transformLocation = -1
 
             samplerLocation = -1
+            lowLightBoostLocation = -1
             if (contextCurrent) {
                 EGL14.eglMakeCurrent(
                     display,
