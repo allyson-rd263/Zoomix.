@@ -1034,8 +1034,17 @@ class ZoomixSurfaceProcessor(
                 uniform samplerExternalOES uTexture;
                 varying vec2 vTexCoord;
 
+                uniform float uLowLightBoost;
+
                 void main() {
-                    gl_FragColor = texture2D(uTexture, vTexCoord);
+                    vec4 color = texture2D(uTexture, vTexCoord);
+                    // Boost conservador de baixa luz: preserva realces e eleva tons médios/escuros
+                    vec3 rgb = color.rgb;
+                    if (uLowLightBoost > 0.0) {
+                        rgb = pow(rgb, vec3(0.82)); // Curva gama para clarear sombras
+                        rgb = clamp(rgb * 1.30, 0.0, 1.0); // Ganho de luminância
+                    }
+                    gl_FragColor = vec4(rgb, color.a);
                 }
                 """.trimIndent()
             )
