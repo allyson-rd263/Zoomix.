@@ -304,6 +304,7 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
     var latest by remember { mutableStateOf<Media?>(null) }
     var thumb by remember { mutableStateOf<ImageBitmap?>(null) }
     var mapImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    var sceneLuma by remember { mutableStateOf(0.5f) }
     val tilt by rememberTilt(horizonOn && cam == Cam.FOTO && !facingFront)
     var audioGranted by remember {
         mutableStateOf(
@@ -580,7 +581,6 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
         camera?.cameraControl?.setZoomRatio(hwZoom)
     }
 
-    var sceneLuma by remember { mutableStateOf(0.5f) }
     var autoEvOffset by remember { mutableStateOf(0f) }
 
     // Medidor de luz adaptativo: escurece quando estoura (alta luminância) e clareia quando está escuro.
