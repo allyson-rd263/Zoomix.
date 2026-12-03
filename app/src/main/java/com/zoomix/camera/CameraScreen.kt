@@ -417,7 +417,44 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
             when (cam) {
                 Cam.FOTO -> {
                     val ic = newPhoto()
-                    camera = p.bindToLifecycle(lifecycleOwner, selector, newPreview(), ic)
+                    val analyzer = androidx.camera.core.ImageAnalysis.Builder()
+                        .setTargetRotation(targetRotation)
+                        .setBackpressureStrategy(androidx.camera.core.ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build()
+                        .also { analysis ->
+                            analysis.setAnalyzer(workExecutor) { imageProxy ->
+                                try {
+                                    val yPlane = imageProxy.planes.firstOrNull()
+                                    val buf = yPlane?.buffer
+                                    if (buf != null && buf.remaining() > 0) {
+                                        val stepPx = max(1, buf.remaining() / 2048)
+                                        var sum = 0L
+                                        var count = 0L
+                                        var idx = 0
+                                        val limit = buf.limit()
+                                        while (idx < limit) {
+                                            sum += (buf.get(idx).toInt() and 0xFF)
+                                            count++
+                                            idx += stepPx
+                                        }
+                                        if (count > 0L) {
+                                            val avg = (sum.toFloat() / count.toFloat()) / 255f
+                                            mainExecutor.execute {
+                                                sceneLuma = (sceneLuma * 0.7f) + (avg * 0.3f)
+                                            }
+                                        }
+                                    }
+                                } finally {
+                                    imageProxy.close()
+                                }
+                            }
+                        }
+                    camera = try {
+                        p.bindToLifecycle(lifecycleOwner, selector, newPreview(), ic, analyzer)
+                    } catch (_: Exception) {
+                        p.unbindAll()
+                        p.bindToLifecycle(lifecycleOwner, selector, newPreview(), ic)
+                    }
                     imageCapture = ic
                     videoCapture = null
                 }
@@ -543,8 +580,22 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
         camera?.cameraControl?.setZoomRatio(hwZoom)
     }
 
-    // Aplica compensação de exposição base em Vídeo e Live sem leitura instável de bitmap.
-    LaunchedEffect(camera, cam, facingFront) {
+    var sceneLuma by remember { mutableStateOf(0.5f) }
+    var autoEvOffset by remember { mutableStateOf(0f) }
+
+    // Medidor de luz adaptativo: escurece quando estoura (alta luminância) e clareia quando está escuro.
+    LaunchedEffect(sceneLuma) {
+        val targetEv = when {
+            sceneLuma > 0.72f -> -((sceneLuma - 0.72f) * 8f).coerceAtMost(2.5f)
+            sceneLuma < 0.24f -> ((0.24f - sceneLuma) * 6f).coerceAtMost(2.0f)
+            else -> 0f
+        }
+        if (kotlin.math.abs(targetEv - autoEvOffset) >= 0.25f) {
+            autoEvOffset = (autoEvOffset * 0.4f) + (targetEv * 0.6f)
+        }
+    }
+
+    LaunchedEffect(camera, cam, facingFront, autoEvOffset) {
         val c = camera ?: return@LaunchedEffect
         val exp = c.cameraInfo.exposureState
         val step = exp.exposureCompensationStep.toFloat()
@@ -552,11 +603,12 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
 
         if (!exp.isExposureCompensationSupported || step <= 0f) return@LaunchedEffect
 
-        val targetIndex = if (!facingFront && cam != Cam.FOTO) {
-            (1f / step).roundToInt().coerceIn(0, range.upper)
-        } else {
-            0
-        }
+        val baseEv = if (!facingFront && cam != Cam.FOTO) 0.5f else 0f
+        val desiredEv = (baseEv + autoEvOffset).coerceIn(
+            range.lower * step,
+            range.upper * step
+        )
+        val targetIndex = (desiredEv / step).roundToInt().coerceIn(range.lower, range.upper)
 
         if (exp.exposureCompensationIndex != targetIndex) {
             try {
@@ -564,6 +616,7 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
             } catch (_: Exception) {
             }
         }
+    }
     }
 
     // Mini-tela do zoom digital: captura temporária e libera os bitmaps Android.
