@@ -615,7 +615,6 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
                 c.cameraControl.setExposureCompensationIndex(targetIndex)
             } catch (_: Exception) {
             }
-        }
     }
     }
 
@@ -664,7 +663,7 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
 
     // ---------- captura ----------
 
-    fun pendingDir(): File = File(ctx.cacheDir, "pending").apply { mkdirs() }
+    val pendingDir = remember(ctx) { File(ctx.cacheDir, "pending").apply { mkdirs() } }
 
     /** Depois que a foto está no arquivo: horizon lock/zoom digital, e depois IA ou galeria direta. */
     fun finishStill(file: File, extra: Float, roll: Float, front: Boolean) {
@@ -692,7 +691,7 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
     fun takeSingle(extra: Float, roll: Float, front: Boolean) {
         val cap = imageCapture ?: return
         photoBusy = true
-        val file = File(pendingDir(), "IMG_${stamp()}.jpg")
+        val file = File(pendingDir, "IMG_${stamp()}.jpg")
         status = "Tirando foto…"
         cap.takePicture(
             ImageCapture.OutputFileOptions.Builder(file).build(),
@@ -738,7 +737,7 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
         }
 
         photoBusy = true
-        val dir = pendingDir()
+        val dir = pendingDir
         val name = "IMG_${stamp()}"
         val fU = File(dir, "${name}_u.jpg")
         val fB = File(dir, "${name}_b.jpg")
@@ -903,7 +902,7 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
         val vc = videoCapture ?: return
         if (liveBusy) return
         liveBusy = true
-        val dir = pendingDir()
+        val dir = pendingDir
         val name = "LIVE_${stamp()}"
         val still = File(dir, "$name.jpg")
         val clip = File(dir, "$name.mp4")
@@ -982,8 +981,8 @@ fun CameraScreen(onOpenSettings: () -> Unit) {
         }
 
         val name = "ZOOMIX_VID_${stamp()}"
-        val file = File(pendingDir(), "$name.mp4")
-        val mirrorFile = File(pendingDir(), "${name}_MIRROR.mp4")
+        val file = File(pendingDir, "$name.mp4")
+        val mirrorFile = File(pendingDir, "${name}_MIRROR.mp4")
         val mirrorFront = facingFront && SecureStore.selfieMirror(ctx)
 
         var pending = vc.output.prepareRecording(
