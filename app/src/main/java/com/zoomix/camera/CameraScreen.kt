@@ -250,6 +250,7 @@ private fun Bubble(
     }
 }
 
+}
 @Composable
 fun CameraScreen(onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
