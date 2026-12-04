@@ -3,13 +3,11 @@ package com.zoomix.camera
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Estado compartilhado do sistema de estabilização.
+ * Estado compartilhado do Horizon Lock em vídeo.
  *
- * EIS e Horizon Lock são independentes e podem funcionar juntos.
  * Os deslocamentos são normalizados em relação às dimensões do frame.
  */
 data class StabilizationSnapshot(
-    val eisEnabled: Boolean = false,
     val horizonLockEnabled: Boolean = false,
     val rollDegrees: Float = 0f,
     val shiftX: Float = 0f,
@@ -23,12 +21,9 @@ class ZoomixStabilizer {
 
     fun snapshot(): StabilizationSnapshot = state.get()
 
-    fun setModes(eis: Boolean, horizonLock: Boolean) {
+    fun setHorizonLockEnabled(enabled: Boolean) {
         state.updateAndGet {
-            it.copy(
-                eisEnabled = eis,
-                horizonLockEnabled = horizonLock
-            )
+            it.copy(horizonLockEnabled = enabled)
         }
     }
 
