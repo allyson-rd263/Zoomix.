@@ -677,7 +677,7 @@ class ZoomixSurfaceProcessor(
         )
         GLES20.glUniform1i(sampler, 0)
         if (lowLightBoostLocation >= 0) {
-            GLES20.glUniform1f(lowLightBoostLocation, 1.0f)
+            GLES20.glUniform1f(lowLightBoostLocation, 0.0f)
         }
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
